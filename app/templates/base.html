@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}保洁绿化管理系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            font-size: 0.9rem;
+        }
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #1e3a5f 0%, #2d5a8f 100%);
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.85);
+            padding: 0.8rem 1rem;
+            border-radius: 0.3rem;
+            margin-bottom: 0.2rem;
+            transition: all 0.2s;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: white;
+            background: rgba(255,255,255,0.15);
+        }
+        .sidebar .nav-link i {
+            margin-right: 0.5rem;
+            width: 1.2rem;
+            text-align: center;
+        }
+        .sidebar .nav-section-title {
+            color: rgba(255,255,255,0.5);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.5rem 1rem;
+            margin-top: 1rem;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+        .page-header {
+            background: white;
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .page-title {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1e3a5f;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-radius: 0.5rem;
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #eee;
+            font-weight: 600;
+        }
+        .stat-card {
+            border-left: 4px solid;
+        }
+        .stat-card.primary { border-left-color: #0d6efd; }
+        .stat-card.success { border-left-color: #198754; }
+        .stat-card.warning { border-left-color: #ffc107; }
+        .stat-card.danger { border-left-color: #dc3545; }
+        .stat-card.info { border-left-color: #0dcaf0; }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e3a5f;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+        .table-responsive {
+            background: white;
+            border-radius: 0.5rem;
+        }
+        .table thead th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .table td, .table th {
+            vertical-align: middle;
+        }
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.35em 0.65em;
+        }
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+        }
+        .modal-header {
+            background: #1e3a5f;
+            color: white;
+        }
+        .modal-header .btn-close {
+            filter: invert(1);
+        }
+        .dropdown-menu {
+            font-size: 0.85rem;
+        }
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+        }
+        .form-control, .form-select {
+            font-size: 0.9rem;
+        }
+        .navbar-top {
+            background: white;
+            border-bottom: 1px solid #dee2e6;
+            padding: 0.5rem 1.5rem;
+        }
+        .user-dropdown .dropdown-toggle {
+            color: #495057;
+            text-decoration: none;
+        }
+        .user-dropdown .dropdown-toggle:hover {
+            color: #1e3a5f;
+        }
+        .logo {
+            padding: 1rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .logo h5 {
+            color: white;
+            margin: 0;
+            font-weight: 600;
+        }
+        .logo small {
+            color: rgba(255,255,255,0.6);
+            font-size: 0.7rem;
+        }
+        .alert {
+            border: none;
+            border-radius: 0.3rem;
+            padding: 0.75rem 1rem;
+        }
+        .alert-dismissible .btn-close {
+            padding: 0.75rem 1rem;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+        }
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #dee2e6;
+        }
+        .timeline-item {
+            position: relative;
+            padding-bottom: 1.5rem;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -2rem;
+            top: 0.25rem;
+            width: 12px;
+            height: 12px;
+            background: #0d6efd;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px #0d6efd;
+        }
+        .timeline-item:last-child {
+            padding-bottom: 0;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-2 col-lg-2 sidebar px-0 position-fixed">
+                <div class="logo">
+                    <h5><i class="bi bi-building"></i> 保洁绿化管理系统</h5>
+                    <small>Cleaning & Greening System</small>
+                </div>
+                <nav class="nav flex-column px-2">
+                    <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">
+                        <i class="bi bi-speedometer2"></i> 系统首页
+                    </a>
+                    
+                    <div class="nav-section-title">业务管理</div>
+                    <a class="nav-link {% if 'area' in request.endpoint %}active{% endif %}" href="{{ url_for('area.list') }}">
+                        <i class="bi bi-geo-alt"></i> 区域管理
+                    </a>
+                    <a class="nav-link {% if 'schedule' in request.endpoint %}active{% endif %}" href="{{ url_for('schedule.list') }}">
+                        <i class="bi bi-calendar3"></i> 作业排班
+                    </a>
+                    <a class="nav-link {% if 'task' in request.endpoint %}active{% endif %}" href="{{ url_for('task.list') }}">
+                        <i class="bi bi-list-check"></i> 任务管理
+                    </a>
+                    <a class="nav-link {% if 'checkin' in request.endpoint %}active{% endif %}" href="{{ url_for('checkin.list') }}">
+                        <i class="bi bi-check-circle"></i> 任务打卡
+                    </a>
+                    
+                    <div class="nav-section-title">质量管理</div>
+                    <a class="nav-link {% if 'inspection' in request.endpoint %}active{% endif %}" href="{{ url_for('inspection.list') }}">
+                        <i class="bi bi-clipboard-check"></i> 质量巡查
+                    </a>
+                    <a class="nav-link {% if 'rectification' in request.endpoint %}active{% endif %}" href="{{ url_for('rectification.list') }}">
+                        <i class="bi bi-exclamation-triangle"></i> 问题整改
+                    </a>
+                    
+                    <div class="nav-section-title">资源管理</div>
+                    <a class="nav-link {% if 'material' in request.endpoint %}active{% endif %}" href="{{ url_for('material.list') }}">
+                        <i class="bi bi-box-seam"></i> 物料管理
+                    </a>
+                    <a class="nav-link {% if 'assessment' in request.endpoint %}active{% endif %}" href="{{ url_for('assessment.list') }}">
+                        <i class="bi bi-star"></i> 考核评分
+                    </a>
+                    
+                    {% if current_user.is_admin() %}
+                    <div class="nav-section-title">系统管理</div>
+                    <a class="nav-link {% if request.endpoint == 'auth.users' %}active{% endif %}" href="{{ url_for('auth.users') }}">
+                        <i class="bi bi-people"></i> 用户管理
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+            
+            <div class="col-md-10 col-lg-10 offset-md-2 offset-lg-2 main-content px-0">
+                <div class="navbar-top d-flex justify-content-between align-items-center">
+                    <div>
+                        <nav aria-label="breadcrumb" class="mb-0">
+                            <ol class="breadcrumb mb-0">
+                                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">首页</a></li>
+                                {% block breadcrumb %}{% endblock %}
+                            </ol>
+                        </nav>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="text-muted small">
+                            <i class="bi bi-person-circle"></i> 
+                            {{ current_user.name }}
+                            <span class="badge bg-secondary ms-1">{{ current_user.role.name if current_user.role else '无角色' }}</span>
+                        </span>
+                        <div class="dropdown user-dropdown">
+                            <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">
+                                    <i class="bi bi-person"></i> 个人资料
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                                    <i class="bi bi-box-arrow-right"></i> 退出登录
+                                </a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="px-4 pb-4">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                    
+                    {% block content %}{% endblock %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    {% block login_page %}{% endblock %}
+    {% endif %}
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}{{ rectification.title }} - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('rectification.list') }}">问题整改</a></li>
+<li class="breadcrumb-item active">{{ rectification.title }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle"></i> 整改详情</span>
+                <div>
+                    {% if rectification.status == '待整改' and (current_user.is_manager() or rectification.handler_id == current_user.id) %}
+                    <a href="{{ url_for('rectification.start', rectification_id=rectification.id) }}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-play-circle"></i> 开始整改
+                    </a>
+                    {% endif %}
+                    {% if rectification.status == '整改中' and (current_user.is_manager() or rectification.handler_id == current_user.id) %}
+                    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#submitModal">
+                        <i class="bi bi-check-circle"></i> 提交验收
+                    </button>
+                    {% endif %}
+                    {% if rectification.status == '待验收' and current_user.is_manager() %}
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#verifyModal">
+                        <i class="bi bi-check-circle"></i> 验收
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">整改编号</label>
+                        <p class="fw-bold">{{ rectification.rectification_no }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">整改名称</label>
+                        <p>{{ rectification.title }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">优先级</label>
+                        <p>
+                            {% if rectification.priority == '紧急' %}
+                            <span class="badge bg-danger">{{ rectification.priority }}</span>
+                            {% elif rectification.priority == '高' %}
+                            <span class="badge bg-warning">{{ rectification.priority }}</span>
+                            {% elif rectification.priority == '普通' %}
+                            <span class="badge bg-secondary">{{ rectification.priority }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ rectification.priority }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">状态</label>
+                        <p>
+                            {% if rectification.status == '待整改' %}
+                            <span class="badge bg-secondary">待整改</span>
+                            {% elif rectification.status == '整改中' %}
+                            <span class="badge bg-primary">整改中</span>
+                            {% elif rectification.status == '待验收' %}
+                            <span class="badge bg-warning">待验收</span>
+                            {% elif rectification.status == '已完成' %}
+                            <span class="badge bg-success">已完成</span>
+                            {% elif rectification.status == '已驳回' %}
+                            <span class="badge bg-danger">已驳回</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ rectification.status }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">所属区域</label>
+                        <p>{{ rectification.area.name if rectification.area else '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">整改人</label>
+                        <p>{{ rectification.handler.name if rectification.handler else '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">要求完成时间</label>
+                        <p>{{ rectification.require_deadline.strftime('%Y-%m-%d %H:%M') if rectification.require_deadline else '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">关联巡查</label>
+                        <p>
+                            {% if rectification.inspection %}
+                            <a href="{{ url_for('inspection.detail', inspection_id=rectification.inspection.id) }}">{{ rectification.inspection.title }}</a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-12 mb-3">
+                        <label class="text-muted small">问题描述</label>
+                        <p>{{ rectification.problem_description or '暂无描述' }}</p>
+                    </div>
+                    {% if rectification.rectification_notes %}
+                    <div class="col-md-12 mb-3">
+                        <label class="text-muted small">整改说明</label>
+                        <p>{{ rectification.rectification_notes }}</p>
+                    </div>
+                    {% endif %}
+                    {% if rectification.verify_notes %}
+                    <div class="col-md-12 mb-3">
+                        <label class="text-muted small">验收意见</label>
+                        <p>{{ rectification.verify_notes }}</p>
+                    </div>
+                    {% endif %}
+                    {% if rectification.rectification_time %}
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">整改完成时间</label>
+                        <p>{{ rectification.rectification_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                    {% endif %}
+                    {% if rectification.verify_time %}
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">验收时间</label>
+                        <p>{{ rectification.verify_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> 处理进度
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div>
+                            <strong>创建整改任务</strong>
+                            <br>
+                            <small class="text-muted">{{ rectification.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </div>
+                    </div>
+                    {% if rectification.status in ['整改中', '待验收', '已完成', '已驳回'] %}
+                    <div class="timeline-item">
+                        <div>
+                            <strong>开始整改</strong>
+                            {% if rectification.rectification_time %}
+                            <br>
+                            <small class="text-muted">{{ rectification.rectification_time.strftime('%Y-%m-%d %H:%M') }}</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if rectification.status in ['待验收', '已完成', '已驳回'] %}
+                    <div class="timeline-item">
+                        <div>
+                            <strong>提交验收</strong>
+                            {% if rectification.rectification_time %}
+                            <br>
+                            <small class="text-muted">{{ rectification.rectification_time.strftime('%Y-%m-%d %H:%M') }}</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if rectification.status in ['已完成', '已驳回'] %}
+                    <div class="timeline-item">
+                        <div>
+                            {% if rectification.status == '已完成' %}
+                            <strong class="text-success">验收通过</strong>
+                            {% else %}
+                            <strong class="text-danger">验收不通过</strong>
+                            {% endif %}
+                            {% if rectification.verify_time %}
+                            <br>
+                            <small class="text-muted">{{ rectification.verify_time.strftime('%Y-%m-%d %H:%M') }}</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if rectification.status == '整改中' %}
+<div class="modal fade" id="submitModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">提交验收</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('rectification.submit', rectification_id=rectification.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">整改说明</label>
+                        <textarea class="form-control" name="rectification_notes" rows="4" placeholder="请描述整改完成情况..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">提交验收</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if rectification.status == '待验收' %}
+<div class="modal fade" id="verifyModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">验收整改</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('rectification.verify', rectification_id=rectification.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">验收结果</label>
+                        <select class="form-select" name="result">
+                            <option value="pass">验收通过</option>
+                            <option value="reject">验收不通过</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">验收意见</label>
+                        <textarea class="form-control" name="verify_notes" rows="3" placeholder="请填写验收意见..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">确认</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

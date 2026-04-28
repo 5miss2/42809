@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}打卡记录 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">打卡记录</li>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-check-circle"></i> 打卡记录</span>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('checkin.my') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-person"></i> 我的打卡
+            </a>
+            {% if current_user.is_manager() %}
+            <a href="{{ url_for('checkin.stats') }}" class="btn btn-sm btn-outline-info">
+                <i class="bi bi-bar-chart"></i> 打卡统计
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <form method="GET" class="d-flex gap-2">
+                    <input type="date" class="form-control form-control-sm" name="start_date" placeholder="开始日期">
+                    <input type="date" class="form-control form-control-sm" name="end_date" placeholder="结束日期">
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        {% if checkins %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>打卡人</th>
+                        <th>打卡类型</th>
+                        <th>打卡时间</th>
+                        <th>位置</th>
+                        <th>状态</th>
+                        <th>备注</th>
+                        {% if current_user.is_admin() %}
+                        <th>操作</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for checkin in checkins %}
+                    <tr>
+                        <td>{{ checkin.user.name if checkin.user else '-' }}</td>
+                        <td>
+                            {% if checkin.checkin_type == '上班打卡' %}
+                            <span class="badge bg-info">{{ checkin.checkin_type }}</span>
+                            {% elif checkin.checkin_type == '下班打卡' %}
+                            <span class="badge bg-secondary">{{ checkin.checkin_type }}</span>
+                            {% elif checkin.checkin_type == '任务打卡' %}
+                            <span class="badge bg-primary">{{ checkin.checkin_type }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ checkin.checkin_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ checkin.checkin_time.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>{{ checkin.location or '-' }}</td>
+                        <td>
+                            {% if checkin.status == '正常' %}
+                            <span class="badge bg-success">{{ checkin.status }}</span>
+                            {% elif checkin.status == '迟到' %}
+                            <span class="badge bg-warning">{{ checkin.status }}</span>
+                            {% elif checkin.status == '早退' %}
+                            <span class="badge bg-info">{{ checkin.status }}</span>
+                            {% else %}
+                            <span class="badge bg-danger">{{ checkin.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ checkin.notes or '-' }}</td>
+                        {% if current_user.is_admin() %}
+                        <td>
+                            <a href="{{ url_for('checkin.delete', checkin_id=checkin.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除该打卡记录吗？')">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-check-circle"></i>
+            <p>暂无打卡记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if today_checkins %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-calendar-day"></i> 今日打卡 ({{ today_checkins|length }})
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>打卡人</th>
+                        <th>打卡类型</th>
+                        <th>打卡时间</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for checkin in today_checkins %}
+                    <tr>
+                        <td>{{ checkin.user.name if checkin.user else '-' }}</td>
+                        <td>{{ checkin.checkin_type }}</td>
+                        <td>{{ checkin.checkin_time.strftime('%H:%M:%S') }}</td>
+                        <td>
+                            {% if checkin.status == '正常' %}
+                            <span class="badge bg-success">{{ checkin.status }}</span>
+                            {% elif checkin.status == '迟到' %}
+                            <span class="badge bg-warning">{{ checkin.status }}</span>
+                            {% elif checkin.status == '早退' %}
+                            <span class="badge bg-info">{{ checkin.status }}</span>
+                            {% else %}
+                            <span class="badge bg-danger">{{ checkin.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
