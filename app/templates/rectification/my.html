@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}我的整改 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('rectification.list') }}">问题整改</a></li>
+<li class="breadcrumb-item active">我的整改</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-warning text-white">
+                <i class="bi bi-exclamation-triangle"></i> 待处理整改 ({{ pending|length }})
+            </div>
+            <div class="card-body">
+                {% if pending %}
+                {% for rect in pending %}
+                <div class="card mb-2" style="border-left: 3px solid #ffc107;">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    <a href="{{ url_for('rectification.detail', rectification_id=rect.id) }}" class="text-decoration-none">{{ rect.title }}</a>
+                                </h6>
+                                <small class="text-muted">
+                                    {% if rect.priority == '紧急' %}
+                                    <span class="badge bg-danger">紧急</span>
+                                    {% elif rect.priority == '高' %}
+                                    <span class="badge bg-warning">高</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ rect.priority }}</span>
+                                    {% endif %}
+                                    {% if rect.require_deadline %}
+                                    <span class="ms-2">截止: {{ rect.require_deadline.strftime('%m-%d %H:%M') }}</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <span class="badge 
+                                {% if rect.status == '待整改' %}bg-secondary
+                                {% else %}bg-primary{% endif %}">{{ rect.status }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-check2-circle"></i>
+                    <p class="mb-0">暂无待处理整改</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-hourglass-split"></i> 待验收整改 ({{ pending_verify|length }})
+            </div>
+            <div class="card-body">
+                {% if pending_verify %}
+                {% for rect in pending_verify %}
+                <div class="card mb-2" style="border-left: 3px solid #0dcaf0;">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    <a href="{{ url_for('rectification.detail', rectification_id=rect.id) }}" class="text-decoration-none">{{ rect.title }}</a>
+                                </h6>
+                                <small class="text-muted">
+                                    <span class="badge bg-info">待验收</span>
+                                    {% if rect.rectification_time %}
+                                    <span class="ms-2">提交于: {{ rect.rectification_time.strftime('%m-%d %H:%M') }}</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-hourglass-split"></i>
+                    <p class="mb-0">暂无待验收整改</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-clock-history"></i> 已完成/已驳回整改 (最近10条)
+    </div>
+    <div class="card-body">
+        {% if completed %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>整改名称</th>
+                        <th>优先级</th>
+                        <th>状态</th>
+                        <th>完成时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rect in completed %}
+                    <tr>
+                        <td>{{ rect.title }}</td>
+                        <td>
+                            {% if rect.priority == '紧急' %}
+                            <span class="badge bg-danger">{{ rect.priority }}</span>
+                            {% elif rect.priority == '高' %}
+                            <span class="badge bg-warning">{{ rect.priority }}</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ rect.priority }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if rect.status == '已完成' %}
+                            <span class="badge bg-success">{{ rect.status }}</span>
+                            {% else %}
+                            <span class="badge bg-danger">{{ rect.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ rect.verify_time.strftime('%Y-%m-%d %H:%M') if rect.verify_time else '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('rectification.detail', rectification_id=rect.id) }}" class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-eye"></i> 详情
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+            <i class="bi bi-clock-history"></i>
+            <p class="mb-0">暂无历史记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

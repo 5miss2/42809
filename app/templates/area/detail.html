@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}{{ area.name }} - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('area.list') }}">区域管理</a></li>
+<li class="breadcrumb-item active">{{ area.name }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 区域信息
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">区域名称</label>
+                        <p class="fw-bold">{{ area.name }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">区域编码</label>
+                        <p>{{ area.code or '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">区域类型</label>
+                        <p>
+                            {% if area.type == '保洁区域' %}
+                            <span class="badge bg-info">{{ area.type }}</span>
+                            {% elif area.type == '绿化区域' %}
+                            <span class="badge bg-success">{{ area.type }}</span>
+                            {% else %}
+                            {{ area.type or '-' }}
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">面积</label>
+                        <p>{{ area.area_size or '-' }} m²</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">位置</label>
+                        <p>{{ area.location or '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">状态</label>
+                        <p>
+                            {% if area.status == 1 %}
+                            <span class="badge bg-success">启用</span>
+                            {% else %}
+                            <span class="badge bg-danger">禁用</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-12 mb-3">
+                        <label class="text-muted small">描述</label>
+                        <p>{{ area.description or '暂无描述' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-people"></i> 区域员工 ({{ users|length }})
+            </div>
+            <div class="card-body">
+                {% if users %}
+                <div class="list-group list-group-flush">
+                    {% for user in users %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ user.name }}</strong>
+                                <br>
+                                <small class="text-muted">{{ user.role.name if user.role else '员工' }}</small>
+                            </div>
+                            {% if user.status == 1 %}
+                            <span class="badge bg-success">在职</span>
+                            {% else %}
+                            <span class="badge bg-danger">离职</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-people"></i>
+                    <p class="mb-0">暂无员工</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-3">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-list-check"></i> 关联任务</span>
+                <a href="{{ url_for('task.list') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if tasks %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>任务名称</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in tasks %}
+                            <tr>
+                                <td><a href="{{ url_for('task.detail', task_id=task.id) }}" class="text-decoration-none">{{ task.title }}</a></td>
+                                <td>
+                                    {% if task.status == '待分配' %}
+                                    <span class="badge bg-outline-secondary">待分配</span>
+                                    {% elif task.status == '待执行' %}
+                                    <span class="badge bg-secondary">待执行</span>
+                                    {% elif task.status == '进行中' %}
+                                    <span class="badge bg-primary">进行中</span>
+                                    {% elif task.status == '待验收' %}
+                                    <span class="badge bg-warning">待验收</span>
+                                    {% elif task.status == '已完成' %}
+                                    <span class="badge bg-success">已完成</span>
+                                    {% else %}
+                                    <span class="badge bg-outline-secondary">{{ task.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ task.created_at.strftime('%Y-%m-%d') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-list-check"></i>
+                    <p class="mb-0">暂无关联任务</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-3">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clipboard-check"></i> 关联巡查</span>
+                <a href="{{ url_for('inspection.list') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if inspections %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>巡查名称</th>
+                                <th>状态</th>
+                                <th>得分</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inspection in inspections %}
+                            <tr>
+                                <td><a href="{{ url_for('inspection.detail', inspection_id=inspection.id) }}" class="text-decoration-none">{{ inspection.title }}</a></td>
+                                <td>
+                                    {% if inspection.status == '进行中' %}
+                                    <span class="badge bg-primary">进行中</span>
+                                    {% elif inspection.status == '已完成' %}
+                                    <span class="badge bg-success">已完成</span>
+                                    {% elif inspection.status == '有问题待整改' %}
+                                    <span class="badge bg-warning">待整改</span>
+                                    {% else %}
+                                    <span class="badge bg-outline-secondary">{{ inspection.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ inspection.overall_score }} 分</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-clipboard-check"></i>
+                    <p class="mb-0">暂无关联巡查</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

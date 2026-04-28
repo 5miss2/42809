@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}排班日历 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('schedule.list') }}">作业排班</a></li>
+<li class="breadcrumb-item active">排班日历</li>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <a href="{{ url_for('schedule.calendar', year=prev_year, month=prev_month) }}" class="btn btn-sm btn-outline-secondary me-2">
+                <i class="bi bi-chevron-left"></i> 上月
+            </a>
+            <span class="fw-bold">{{ year }}年{{ month }}月</span>
+            <a href="{{ url_for('schedule.calendar', year=next_year, month=next_month) }}" class="btn btn-sm btn-outline-secondary ms-2">
+                下月 <i class="bi bi-chevron-right"></i>
+            </a>
+        </div>
+        <a href="{{ url_for('schedule.list') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-list"></i> 列表视图
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th class="text-center bg-light" style="width: 14.28%;">星期日</th>
+                        <th class="text-center bg-light" style="width: 14.28%;">星期一</th>
+                        <th class="text-center bg-light" style="width: 14.28%;">星期二</th>
+                        <th class="text-center bg-light" style="width: 14.28%;">星期三</th>
+                        <th class="text-center bg-light" style="width: 14.28%;">星期四</th>
+                        <th class="text-center bg-light" style="width: 14.28%;">星期五</th>
+                        <th class="text-center bg-light" style="width: 14.28%;">星期六</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set current_date = first_day %}
+                    {% set start_weekday = first_day.weekday() %}
+                    
+                    {% set first_weekday = (start_weekday + 1) % 7 %}
+                    
+                    {% set start_offset = first_weekday %}
+                    
+                    <tr>
+                        {% for i in range(start_offset) %}
+                        <td class="text-muted" style="height: 120px;"></td>
+                        {% endfor %}
+                        
+                        {% set day_count = (last_day - first_day).days + 1 %}
+                        {% set total_cells = start_offset + day_count %}
+                        {% set weeks = (total_cells + 6) // 7 %}
+                        
+                        {% set current_date = first_day %}
+                        {% for cell in range(total_cells) %}
+                            {% if cell >= start_offset %}
+                                {% set date_str = current_date.strftime('%Y-%m-%d') %}
+                                {% set is_today = current_date == today %}
+                                
+                                <td style="height: 120px; {% if is_today %}background-color: #e7f1ff;{% endif %}">
+                                    <div class="fw-bold {% if is_today %}text-primary{% endif %}">{{ current_date.day }}</div>
+                                    
+                                    {% if date_str in calendar_data %}
+                                        {% for schedule in calendar_data[date_str] %}
+                                        <div class="small mb-1 p-1 rounded
+                                            {% if schedule.shift_type == '早班' %}bg-info text-white
+                                            {% elif schedule.shift_type == '中班' %}bg-warning text-dark
+                                            {% elif schedule.shift_type == '晚班' %}bg-secondary text-white
+                                            {% else %}bg-primary text-white{% endif %}">
+                                            <div><i class="bi bi-person"></i> {{ schedule.user.name if schedule.user else '未分配' }}</div>
+                                            <div><i class="bi bi-clock"></i> {{ schedule.start_time.strftime('%H:%M') }}-{{ schedule.end_time.strftime('%H:%M') }}</div>
+                                            {% if schedule.area %}
+                                            <div><i class="bi bi-geo-alt"></i> {{ schedule.area.name }}</div>
+                                            {% endif %}
+                                        </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </td>
+                                
+                                {% set current_date = current_date + timedelta(days=1) %}
+                            {% endif %}
+                            
+                            {% set cell_mod = (cell + 1) % 7 %}
+                            {% if cell_mod == 0 %}
+                            </tr><tr>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% set remaining_cells = 7 - (total_cells % 7) %}
+                        {% if remaining_cells < 7 %}
+                            {% for i in range(remaining_cells) %}
+                            <td class="text-muted" style="height: 120px;"></td>
+                            {% endfor %}
+                        {% endif %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-info-circle"></i> 图例说明
+    </div>
+    <div class="card-body">
+        <div class="d-flex gap-4 flex-wrap">
+            <div class="d-flex align-items-center">
+                <span class="badge bg-info me-2">早班</span>
+                <span class="text-muted small">通常为上午班次</span>
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="badge bg-warning me-2">中班</span>
+                <span class="text-muted small">通常为下午班次</span>
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="badge bg-secondary me-2">晚班</span>
+                <span class="text-muted small">通常为夜间班次</span>
+            </div>
+            <div class="d-flex align-items-center">
+                <span class="badge bg-primary me-2">全天</span>
+                <span class="text-muted small">全天班次</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+table tbody td {
+    vertical-align: top !important;
+    min-height: 120px;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+</script>
+{% endblock %}

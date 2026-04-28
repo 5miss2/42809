@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block title %}{{ inspection.title }} - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('inspection.list') }}">质量巡查</a></li>
+<li class="breadcrumb-item active">{{ inspection.title }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle"></i> 巡查详情</span>
+                <div>
+                    {% if inspection.status == '进行中' and current_user.is_manager() %}
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addItemModal">
+                        <i class="bi bi-plus-lg"></i> 添加检查项
+                    </button>
+                    {% endif %}
+                    {% if inspection.status == '进行中' and current_user.is_manager() %}
+                    <a href="{{ url_for('inspection.complete', inspection_id=inspection.id) }}" class="btn btn-success btn-sm" onclick="return confirm('确定要完成该巡查吗？')">
+                        <i class="bi bi-check-circle"></i> 完成巡查
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">巡查编号</label>
+                        <p class="fw-bold">{{ inspection.inspection_no }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">巡查名称</label>
+                        <p>{{ inspection.title }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">巡查类型</label>
+                        <p>{{ inspection.inspection_type or '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">状态</label>
+                        <p>
+                            {% if inspection.status == '进行中' %}
+                            <span class="badge bg-primary">进行中</span>
+                            {% elif inspection.status == '已完成' %}
+                            <span class="badge bg-success">已完成</span>
+                            {% elif inspection.status == '有问题待整改' %}
+                            <span class="badge bg-warning">待整改</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ inspection.status }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">所属区域</label>
+                        <p>{{ inspection.area.name if inspection.area else '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">巡查人</label>
+                        <p>{{ inspection.inspector.name if inspection.inspector else '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">巡查时间</label>
+                        <p>{{ inspection.inspection_time.strftime('%Y-%m-%d %H:%M') if inspection.inspection_time else '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">总分</label>
+                        <p>
+                            <strong style="font-size: 1.5rem;">{{ inspection.overall_score }}</strong>
+                            <small class="text-muted">/ 100</small>
+                        </p>
+                    </div>
+                    <div class="col-md-12 mb-3">
+                        <label class="text-muted small">备注</label>
+                        <p>{{ inspection.notes or '暂无备注' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-list-check"></i> 检查项 ({{ items|length }})
+            </div>
+            <div class="card-body">
+                {% if items %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>检查项名称</th>
+                                <th>分类</th>
+                                <th>标准</th>
+                                <th>得分</th>
+                                <th>结果</th>
+                                <th>问题</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td>{{ item.item_name }}</td>
+                                <td>{{ item.item_category or '-' }}</td>
+                                <td>{{ item.standard or '-' }}</td>
+                                <td>
+                                    <strong>{{ item.score }}</strong>
+                                    <small class="text-muted">/ {{ item.max_score }}</small>
+                                </td>
+                                <td>
+                                    {% if item.result == '合格' %}
+                                    <span class="badge bg-success">{{ item.result }}</span>
+                                    {% elif item.result == '不合格' %}
+                                    <span class="badge bg-danger">{{ item.result }}</span>
+                                    {% elif item.result == '需改进' %}
+                                    <span class="badge bg-warning">{{ item.result }}</span>
+                                    {% else %}
+                                    <span class="badge bg-outline-secondary">{{ item.result }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.has_problem %}
+                                    <span class="badge bg-danger">有问题</span>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if inspection.status == '进行中' and current_user.is_manager() %}
+                                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editItemModal{{ item.id }}">
+                                        <i class="bi bi-pencil"></i> 编辑
+                                    </button>
+                                    <a href="{{ url_for('inspection.delete_item', item_id=item.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除该检查项吗？')">
+                                        <i class="bi bi-trash"></i> 删除
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            
+                            {% if inspection.status == '进行中' %}
+                            <div class="modal fade" id="editItemModal{{ item.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">编辑检查项</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="POST" action="{{ url_for('inspection.edit_item', item_id=item.id) }}">
+                                            <div class="modal-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label">检查项名称</label>
+                                                    <input type="text" class="form-control" name="item_name" value="{{ item.item_name }}">
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">分类</label>
+                                                        <select class="form-select" name="item_category">
+                                                            <option value="">请选择分类</option>
+                                                            <option value="保洁质量" {% if item.item_category == '保洁质量' %}selected{% endif %}>保洁质量</option>
+                                                            <option value="绿化养护" {% if item.item_category == '绿化养护' %}selected{% endif %}>绿化养护</option>
+                                                            <option value="设施设备" {% if item.item_category == '设施设备' %}selected{% endif %}>设施设备</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">检查结果</label>
+                                                        <select class="form-select" name="result">
+                                                            <option value="合格" {% if item.result == '合格' %}selected{% endif %}>合格</option>
+                                                            <option value="不合格" {% if item.result == '不合格' %}selected{% endif %}>不合格</option>
+                                                            <option value="需改进" {% if item.result == '需改进' %}selected{% endif %}>需改进</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">满分</label>
+                                                        <input type="number" class="form-control" name="max_score" value="{{ item.max_score }}">
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label">得分</label>
+                                                        <input type="number" class="form-control" name="score" value="{{ item.score }}">
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">检查标准</label>
+                                                    <textarea class="form-control" name="standard" rows="2">{{ item.standard or '' }}</textarea>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">备注</label>
+                                                    <textarea class="form-control" name="notes" rows="2">{{ item.notes or '' }}</textarea>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="has_problem{{ item.id }}" name="has_problem" {% if item.has_problem %}checked{% endif %}>
+                                                    <label class="form-check-label" for="has_problem{{ item.id }}">
+                                                        存在问题（需整改）
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                                <button type="submit" class="btn btn-primary">保存</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-list-check"></i>
+                    <p class="mb-0">暂无检查项</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        {% if rectifications %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle"></i> 关联整改任务
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>整改编号</th>
+                                <th>整改名称</th>
+                                <th>优先级</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rect in rectifications %}
+                            <tr>
+                                <td>{{ rect.rectification_no }}</td>
+                                <td>{{ rect.title }}</td>
+                                <td>
+                                    {% if rect.priority == '紧急' %}
+                                    <span class="badge bg-danger">{{ rect.priority }}</span>
+                                    {% elif rect.priority == '高' %}
+                                    <span class="badge bg-warning">{{ rect.priority }}</span>
+                                    {% elif rect.priority == '普通' %}
+                                    <span class="badge bg-secondary">{{ rect.priority }}</span>
+                                    {% else %}
+                                    <span class="badge bg-outline-secondary">{{ rect.priority }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if rect.status == '待整改' %}
+                                    <span class="badge bg-secondary">待整改</span>
+                                    {% elif rect.status == '整改中' %}
+                                    <span class="badge bg-primary">整改中</span>
+                                    {% elif rect.status == '待验收' %}
+                                    <span class="badge bg-warning">待验收</span>
+                                    {% elif rect.status == '已完成' %}
+                                    <span class="badge bg-success">已完成</span>
+                                    {% elif rect.status == '已驳回' %}
+                                    <span class="badge bg-danger">已驳回</span>
+                                    {% else %}
+                                    <span class="badge bg-outline-secondary">{{ rect.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('rectification.detail', rectification_id=rect.id) }}" class="btn btn-sm btn-outline-info">
+                                        <i class="bi bi-eye"></i> 详情
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if inspection.status == '进行中' and current_user.is_manager() %}
+<div class="modal fade" id="addItemModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加检查项</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('inspection.add_item', inspection_id=inspection.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">检查项名称</label>
+                        <input type="text" class="form-control" name="item_name" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">分类</label>
+                            <select class="form-select" name="item_category">
+                                <option value="">请选择分类</option>
+                                <option value="保洁质量">保洁质量</option>
+                                <option value="绿化养护">绿化养护</option>
+                                <option value="设施设备">设施设备</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">检查结果</label>
+                            <select class="form-select" name="result">
+                                <option value="合格">合格</option>
+                                <option value="不合格">不合格</option>
+                                <option value="需改进">需改进</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">满分</label>
+                            <input type="number" class="form-control" name="max_score" value="10">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">得分</label>
+                            <input type="number" class="form-control" name="score" value="10">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">检查标准</label>
+                        <textarea class="form-control" name="standard" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="has_problem" name="has_problem">
+                        <label class="form-check-label" for="has_problem">
+                            存在问题（需整改）
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

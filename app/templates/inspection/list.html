@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}质量巡查 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">质量巡查</li>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clipboard-check"></i> 巡查列表</span>
+        {% if current_user.is_manager() %}
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addInspectionModal">
+            <i class="bi bi-plus-lg"></i> 新建巡查
+        </button>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="btn-group btn-group-sm" role="group">
+                    <a href="{{ url_for('inspection.list') }}" class="btn {% if current_status == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">全部</a>
+                    <a href="{{ url_for('inspection.list', status='进行中') }}" class="btn {% if current_status == '进行中' %}btn-primary{% else %}btn-outline-secondary{% endif %}">进行中</a>
+                    <a href="{{ url_for('inspection.list', status='有问题待整改') }}" class="btn {% if current_status == '有问题待整改' %}btn-primary{% else %}btn-outline-secondary{% endif %}">待整改</a>
+                    <a href="{{ url_for('inspection.list', status='已完成') }}" class="btn {% if current_status == '已完成' %}btn-primary{% else %}btn-outline-secondary{% endif %}">已完成</a>
+                </div>
+            </div>
+        </div>
+        
+        {% if inspections %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>巡查编号</th>
+                        <th>巡查名称</th>
+                        <th>类型</th>
+                        <th>区域</th>
+                        <th>巡查人</th>
+                        <th>得分</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inspection in inspections %}
+                    <tr>
+                        <td><small class="text-muted">{{ inspection.inspection_no }}</small></td>
+                        <td><a href="{{ url_for('inspection.detail', inspection_id=inspection.id) }}" class="text-decoration-none">{{ inspection.title }}</a></td>
+                        <td>
+                            {% if inspection.inspection_type == '日常巡查' %}
+                            <span class="badge bg-info">{{ inspection.inspection_type }}</span>
+                            {% elif inspection.inspection_type == '专项检查' %}
+                            <span class="badge bg-warning">{{ inspection.inspection_type }}</span>
+                            {% elif inspection.inspection_type == '抽查' %}
+                            <span class="badge bg-secondary">{{ inspection.inspection_type }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ inspection.inspection_type or '-' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ inspection.area.name if inspection.area else '-' }}</td>
+                        <td>{{ inspection.inspector.name if inspection.inspector else '-' }}</td>
+                        <td>
+                            <strong>{{ inspection.overall_score }}</strong>
+                            <small class="text-muted">/100</small>
+                        </td>
+                        <td>
+                            {% if inspection.status == '进行中' %}
+                            <span class="badge bg-primary">进行中</span>
+                            {% elif inspection.status == '已完成' %}
+                            <span class="badge bg-success">已完成</span>
+                            {% elif inspection.status == '有问题待整改' %}
+                            <span class="badge bg-warning">待整改</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ inspection.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ inspection.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('inspection.detail', inspection_id=inspection.id) }}" class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-eye"></i> 详情
+                            </a>
+                            {% if current_user.is_admin() %}
+                            <a href="{{ url_for('inspection.delete', inspection_id=inspection.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除该巡查吗？')">
+                                <i class="bi bi-trash"></i> 删除
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-clipboard-check"></i>
+            <p>暂无巡查数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_user.is_manager() %}
+<div class="modal fade" id="addInspectionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新建巡查</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('inspection.add') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">巡查名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="title" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">所属区域</label>
+                            <select class="form-select" name="area_id">
+                                <option value="">请选择区域</option>
+                                {% for area in areas %}
+                                <option value="{{ area.id }}">{{ area.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">巡查人</label>
+                            <select class="form-select" name="inspector_id">
+                                <option value="">请选择巡查人</option>
+                                {% for user in users %}
+                                <option value="{{ user.id }}">{{ user.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">巡查类型</label>
+                            <select class="form-select" name="inspection_type">
+                                <option value="">请选择类型</option>
+                                <option value="日常巡查">日常巡查</option>
+                                <option value="专项检查">专项检查</option>
+                                <option value="抽查">抽查</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">创建</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

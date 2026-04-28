@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}我的考核 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('assessment.list') }}">考核评分</a></li>
+<li class="breadcrumb-item active">我的考核</li>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-star"></i> 我的考核记录
+    </div>
+    <div class="card-body">
+        {% if assessments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>考核编号</th>
+                        <th>考核类型</th>
+                        <th>考核周期</th>
+                        <th>最终得分</th>
+                        <th>等级</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assessment in assessments %}
+                    <tr>
+                        <td><small class="text-muted">{{ assessment.assessment_no }}</small></td>
+                        <td>
+                            {% if assessment.assessment_type == '月度考核' %}
+                            <span class="badge bg-info">{{ assessment.assessment_type }}</span>
+                            {% elif assessment.assessment_type == '季度考核' %}
+                            <span class="badge bg-primary">{{ assessment.assessment_type }}</span>
+                            {% elif assessment.assessment_type == '年度考核' %}
+                            <span class="badge bg-success">{{ assessment.assessment_type }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ assessment.assessment_type or '-' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ assessment.assessment_period or '-' }}</td>
+                        <td>
+                            <strong>{{ assessment.final_score }}</strong>
+                            <small class="text-muted">/ 100</small>
+                        </td>
+                        <td>
+                            {% if assessment.grade == '优秀' %}
+                            <span class="badge bg-success" style="font-size: 0.8rem;">{{ assessment.grade }}</span>
+                            {% elif assessment.grade == '良好' %}
+                            <span class="badge bg-primary" style="font-size: 0.8rem;">{{ assessment.grade }}</span>
+                            {% elif assessment.grade == '合格' %}
+                            <span class="badge bg-info" style="font-size: 0.8rem;">{{ assessment.grade }}</span>
+                            {% elif assessment.grade == '不合格' %}
+                            <span class="badge bg-danger" style="font-size: 0.8rem;">{{ assessment.grade }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if assessment.status == '待考核' %}
+                            <span class="badge bg-secondary">{{ assessment.status }}</span>
+                            {% elif assessment.status == '考核中' %}
+                            <span class="badge bg-primary">{{ assessment.status }}</span>
+                            {% elif assessment.status == '已完成' %}
+                            <span class="badge bg-success">{{ assessment.status }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ assessment.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ assessment.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <a href="{{ url_for('assessment.detail', assessment_id=assessment.id) }}" class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-eye"></i> 详情
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+            <i class="bi bi-star"></i>
+            <p class="mb-0">暂无考核记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if assessments %}
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-graph-up"></i> 考核统计
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="text-center">
+                    <div class="stat-number">{{ assessments|length }}</div>
+                    <div class="stat-label">总考核次数</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                {% set excellent_count = assessments|selectattr('grade', 'equalto', '优秀')|list|length %}
+                <div class="text-center">
+                    <div class="stat-number text-success">{{ excellent_count }}</div>
+                    <div class="stat-label">优秀</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                {% set good_count = assessments|selectattr('grade', 'equalto', '良好')|list|length %}
+                <div class="text-center">
+                    <div class="stat-number text-primary">{{ good_count }}</div>
+                    <div class="stat-label">良好</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                {% set pass_count = assessments|selectattr('grade', 'equalto', '合格')|list|length %}
+                {% set fail_count = assessments|selectattr('grade', 'equalto', '不合格')|list|length %}
+                <div class="text-center">
+                    <div class="stat-number">{{ pass_count + fail_count }}</div>
+                    <div class="stat-label">合格/不合格</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
