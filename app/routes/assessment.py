@@ -1,16 +1,15 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash
 from flask_login import login_required, current_user
 from app import db
-from app.models import Assessment, AssessmentItem, User
+from app.models import Assessment, AssessmentItem, User, AuditLog
 from datetime import datetime, date
-import random
-import string
+from app.utils.security import generate_secure_token, sanitize_input, validate_positive_float
 
 assessment_bp = Blueprint('assessment', __name__)
 
 def generate_assessment_no():
     timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
-    random_str = ''.join(random.choices(string.ascii_uppercase + string.digits, k=4))
+    random_str = generate_secure_token(4)
     return f'ASMT{timestamp}{random_str}'
 
 DEFAULT_ITEMS = [
@@ -59,13 +58,17 @@ def add():
         return redirect(url_for('main.index'))
     
     user_id = request.form.get('user_id')
-    assessment_type = request.form.get('assessment_type')
-    assessment_period = request.form.get('assessment_period')
+    assessment_type = sanitize_input(request.form.get('assessment_type', ''))
+    assessment_period = sanitize_input(request.form.get('assessment_period', ''))
     assessment_date = request.form.get('assessment_date')
+    
+    if not user_id:
+        flash('请选择被考核人', 'danger')
+        return redirect(url_for('assessment.list'))
     
     assessment = Assessment(
         assessment_no=generate_assessment_no(),
-        user_id=user_id,
+        user_id=int(user_id) if user_id and user_id.isdigit() else None,
         assessor_id=current_user.id,
         assessment_type=assessment_type,
         assessment_period=assessment_period,
@@ -75,7 +78,7 @@ def add():
     if assessment_date:
         try:
             assessment.assessment_date = datetime.strptime(assessment_date, '%Y-%m-%d').date()
-        except:
+        except (ValueError, TypeError):
             pass
     
     try:
@@ -94,6 +97,15 @@ def add():
             db.session.add(assessment_item)
         
         db.session.commit()
+        
+        AuditLog.log(
+            action='创建考核',
+            module='考核评分',
+            target_type='Assessment',
+            target_id=assessment.id,
+            details=f'考核编号: {assessment.assessment_no}'
+        )
+        
         flash('考核创建成功', 'success')
         return redirect(url_for('assessment.detail', assessment_id=assessment.id))
     except Exception as e:
@@ -105,6 +117,12 @@ def add():
 @login_required
 def detail(assessment_id):
     assessment = Assessment.query.get_or_404(assessment_id)
+    
+    if not current_user.is_manager():
+        if assessment.user_id != current_user.id:
+            flash('您没有权限访问此考核', 'danger')
+            return redirect(url_for('assessment.my_assessments'))
+    
     items = assessment.items.order_by(AssessmentItem.id).all()
     
     grouped_items = {}
@@ -140,17 +158,17 @@ def score(assessment_id):
         notes_key = f'notes_{item.id}'
         
         score_value = request.form.get(score_key)
-        notes_value = request.form.get(notes_key, '')
+        notes_value = sanitize_input(request.form.get(notes_key, ''))
         
         if score_value:
-            try:
-                score_float = float(score_value)
+            is_valid, score_float = validate_positive_float(score_value, f'{item.item_name}的分数')
+            if is_valid:
                 if 0 <= score_float <= item.max_score:
                     item.score = score_float
                 else:
-                    flash(f'评分项 {item.item_name} 的分数超出范围', 'warning')
-            except ValueError:
-                pass
+                    flash(f'评分项 {item.item_name} 的分数超出范围 (0-{item.max_score})', 'warning')
+            else:
+                flash(score_float, 'warning')
         
         item.notes = notes_value
         
@@ -171,6 +189,15 @@ def score(assessment_id):
     
     try:
         db.session.commit()
+        
+        AuditLog.log(
+            action='保存考核评分',
+            module='考核评分',
+            target_type='Assessment',
+            target_id=assessment.id,
+            details=f'考核编号: {assessment.assessment_no}, 当前得分: {assessment.final_score}'
+        )
+        
         flash('评分已保存', 'success')
     except Exception as e:
         db.session.rollback()
@@ -191,8 +218,8 @@ def complete(assessment_id):
         flash('该考核已完成', 'warning')
         return redirect(url_for('assessment.detail', assessment_id=assessment_id))
     
-    comments = request.form.get('comments', '')
-    improvement_suggestions = request.form.get('improvement_suggestions', '')
+    comments = sanitize_input(request.form.get('comments', ''))
+    improvement_suggestions = sanitize_input(request.form.get('improvement_suggestions', ''))
     
     assessment.status = '已完成'
     assessment.comments = comments
@@ -200,6 +227,15 @@ def complete(assessment_id):
     
     try:
         db.session.commit()
+        
+        AuditLog.log(
+            action='完成考核',
+            module='考核评分',
+            target_type='Assessment',
+            target_id=assessment.id,
+            details=f'考核编号: {assessment.assessment_no}, 最终得分: {assessment.final_score}, 等级: {assessment.grade}'
+        )
+        
         flash('考核已完成', 'success')
     except Exception as e:
         db.session.rollback()
@@ -215,12 +251,22 @@ def delete(assessment_id):
         return redirect(url_for('main.index'))
     
     assessment = Assessment.query.get_or_404(assessment_id)
+    assessment_no = assessment.assessment_no
     
     try:
         for item in assessment.items:
             db.session.delete(item)
         db.session.delete(assessment)
         db.session.commit()
+        
+        AuditLog.log(
+            action='删除考核',
+            module='考核评分',
+            target_type='Assessment',
+            target_id=assessment_id,
+            details=f'考核编号: {assessment_no}'
+        )
+        
         flash('考核删除成功', 'success')
     except Exception as e:
         db.session.rollback()

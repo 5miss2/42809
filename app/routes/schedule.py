@@ -1,8 +1,9 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify
 from flask_login import login_required, current_user
 from app import db
-from app.models import Schedule, User, Area, Task
+from app.models import Schedule, User, Area, Task, AuditLog
 from datetime import datetime, timedelta, date
+from app.utils.security import sanitize_input
 
 schedule_bp = Blueprint('schedule', __name__)
 
@@ -17,7 +18,7 @@ def list():
     if selected_date:
         try:
             selected_date = datetime.strptime(selected_date, '%Y-%m-%d').date()
-        except:
+        except (ValueError, TypeError):
             selected_date = today
     else:
         selected_date = today
@@ -59,27 +60,31 @@ def add():
     schedule_date = request.form.get('schedule_date')
     start_time = request.form.get('start_time')
     end_time = request.form.get('end_time')
-    shift_type = request.form.get('shift_type')
-    notes = request.form.get('notes')
+    shift_type = sanitize_input(request.form.get('shift_type', ''))
+    notes = sanitize_input(request.form.get('notes', ''))
+    
+    if not user_id:
+        flash('请选择员工', 'danger')
+        return redirect(url_for('schedule.list'))
     
     try:
         schedule_date = datetime.strptime(schedule_date, '%Y-%m-%d').date()
-        start_time = datetime.strptime(start_time, '%H:%M').time()
-        end_time = datetime.strptime(end_time, '%H:%M').time()
+        start_time_parsed = datetime.strptime(start_time, '%H:%M').time()
+        end_time_parsed = datetime.strptime(end_time, '%H:%M').time()
     except ValueError as e:
         flash('日期或时间格式错误', 'danger')
         return redirect(url_for('schedule.list'))
     
-    if start_time >= end_time:
+    if start_time_parsed >= end_time_parsed:
         flash('开始时间必须早于结束时间', 'danger')
         return redirect(url_for('schedule.list'))
     
     schedule = Schedule(
-        user_id=user_id,
-        area_id=area_id,
+        user_id=int(user_id) if user_id and user_id.isdigit() else None,
+        area_id=int(area_id) if area_id and area_id.isdigit() else None,
         schedule_date=schedule_date,
-        start_time=start_time,
-        end_time=end_time,
+        start_time=start_time_parsed,
+        end_time=end_time_parsed,
         shift_type=shift_type,
         notes=notes,
         status='待执行'
@@ -88,6 +93,15 @@ def add():
     try:
         db.session.add(schedule)
         db.session.commit()
+        
+        AuditLog.log(
+            action='创建排班',
+            module='作业排班',
+            target_type='Schedule',
+            target_id=schedule.id,
+            details=f'日期: {schedule_date}, 班次: {shift_type}'
+        )
+        
         flash('排班添加成功', 'success')
     except Exception as e:
         db.session.rollback()
@@ -103,6 +117,9 @@ def edit(schedule_id):
         return redirect(url_for('main.index'))
     
     schedule = Schedule.query.get_or_404(schedule_id)
+    
+    original_date = schedule.schedule_date
+    original_shift = schedule.shift_type
     
     try:
         schedule_date = request.form.get('schedule_date')
@@ -124,14 +141,36 @@ def edit(schedule_id):
         flash('开始时间必须早于结束时间', 'danger')
         return redirect(url_for('schedule.list'))
     
-    schedule.user_id = request.form.get('user_id')
-    schedule.area_id = request.form.get('area_id')
-    schedule.shift_type = request.form.get('shift_type')
-    schedule.notes = request.form.get('notes')
-    schedule.status = request.form.get('status', '待执行')
+    user_id = request.form.get('user_id')
+    area_id = request.form.get('area_id')
+    shift_type = sanitize_input(request.form.get('shift_type', ''))
+    notes = sanitize_input(request.form.get('notes', ''))
+    status = sanitize_input(request.form.get('status', '待执行'))
+    
+    schedule.user_id = int(user_id) if user_id and user_id.isdigit() else None
+    schedule.area_id = int(area_id) if area_id and area_id.isdigit() else None
+    schedule.shift_type = shift_type
+    schedule.notes = notes
+    schedule.status = status
     
     try:
         db.session.commit()
+        
+        details = []
+        if original_date != schedule.schedule_date:
+            details.append(f'日期: {original_date} -> {schedule.schedule_date}')
+        if original_shift != shift_type:
+            details.append(f'班次: {original_shift} -> {shift_type}')
+        
+        if details:
+            AuditLog.log(
+                action='修改排班',
+                module='作业排班',
+                target_type='Schedule',
+                target_id=schedule.id,
+                details='; '.join(details)
+            )
+        
         flash('排班更新成功', 'success')
     except Exception as e:
         db.session.rollback()
@@ -152,9 +191,21 @@ def delete(schedule_id):
         flash('该排班有关联的任务，无法删除', 'danger')
         return redirect(url_for('schedule.list'))
     
+    schedule_date = schedule.schedule_date
+    schedule_shift = schedule.shift_type
+    
     try:
         db.session.delete(schedule)
         db.session.commit()
+        
+        AuditLog.log(
+            action='删除排班',
+            module='作业排班',
+            target_type='Schedule',
+            target_id=schedule_id,
+            details=f'日期: {schedule_date}, 班次: {schedule_shift}'
+        )
+        
         flash('排班删除成功', 'success')
     except Exception as e:
         db.session.rollback()

@@ -1,7 +1,8 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash
 from flask_login import login_required, current_user
 from app import db
-from app.models import Area, User
+from app.models import Area, User, Task, Inspection, AuditLog
+from app.utils.security import sanitize_input, validate_positive_float
 
 area_bp = Blueprint('area', __name__)
 
@@ -19,16 +20,25 @@ def add():
         flash('您没有权限执行此操作', 'danger')
         return redirect(url_for('main.index'))
     
-    name = request.form.get('name')
-    code = request.form.get('code')
-    description = request.form.get('description')
-    area_type = request.form.get('type')
-    location = request.form.get('location')
-    area_size = request.form.get('area_size', 0)
+    name = sanitize_input(request.form.get('name', ''))
+    code = sanitize_input(request.form.get('code', ''))
+    description = sanitize_input(request.form.get('description', ''))
+    area_type = sanitize_input(request.form.get('type', ''))
+    location = sanitize_input(request.form.get('location', ''))
+    area_size_str = request.form.get('area_size', '0')
     manager_id = request.form.get('manager_id')
+    
+    if not name:
+        flash('区域名称不能为空', 'danger')
+        return redirect(url_for('area.list'))
     
     if code and Area.query.filter_by(code=code).first():
         flash('区域编码已存在', 'danger')
+        return redirect(url_for('area.list'))
+    
+    is_valid, area_size = validate_positive_float(area_size_str, '区域面积')
+    if not is_valid:
+        flash(area_size, 'danger')
         return redirect(url_for('area.list'))
     
     area = Area(
@@ -37,13 +47,22 @@ def add():
         description=description,
         type=area_type,
         location=location,
-        area_size=float(area_size) if area_size else 0,
-        manager_id=manager_id if manager_id else None
+        area_size=float(area_size),
+        manager_id=int(manager_id) if manager_id and manager_id.isdigit() else None
     )
     
     try:
         db.session.add(area)
         db.session.commit()
+        
+        AuditLog.log(
+            action='创建区域',
+            module='区域分配',
+            target_type='Area',
+            target_id=area.id,
+            details=f'区域名称: {name}'
+        )
+        
         flash('区域添加成功', 'success')
     except Exception as e:
         db.session.rollback()
@@ -60,19 +79,52 @@ def edit(area_id):
     
     area = Area.query.get_or_404(area_id)
     
-    area.name = request.form.get('name')
-    area.code = request.form.get('code')
-    area.description = request.form.get('description')
-    area.type = request.form.get('type')
-    area.location = request.form.get('location')
-    area_size = request.form.get('area_size')
-    area.area_size = float(area_size) if area_size else 0
+    original_name = area.name
+    
+    name = sanitize_input(request.form.get('name', ''))
+    code = sanitize_input(request.form.get('code', ''))
+    description = sanitize_input(request.form.get('description', ''))
+    area_type = sanitize_input(request.form.get('type', ''))
+    location = sanitize_input(request.form.get('location', ''))
+    area_size_str = request.form.get('area_size')
     manager_id = request.form.get('manager_id')
-    area.manager_id = manager_id if manager_id else None
-    area.status = int(request.form.get('status', 1))
+    status = request.form.get('status', '1')
+    
+    if not name:
+        flash('区域名称不能为空', 'danger')
+        return redirect(url_for('area.list'))
+    
+    if code:
+        existing = Area.query.filter_by(code=code).first()
+        if existing and existing.id != area_id:
+            flash('区域编码已存在', 'danger')
+            return redirect(url_for('area.list'))
+    
+    area.name = name
+    area.code = code if code else None
+    area.description = description
+    area.type = area_type
+    area.location = location
+    area.manager_id = int(manager_id) if manager_id and manager_id.isdigit() else None
+    area.status = int(status)
+    
+    if area_size_str:
+        is_valid, area_size = validate_positive_float(area_size_str, '区域面积')
+        if is_valid:
+            area.area_size = float(area_size)
     
     try:
         db.session.commit()
+        
+        if original_name != name:
+            AuditLog.log(
+                action='修改区域',
+                module='区域分配',
+                target_type='Area',
+                target_id=area.id,
+                details=f'区域名称: {original_name} -> {name}'
+            )
+        
         flash('区域信息更新成功', 'success')
     except Exception as e:
         db.session.rollback()
@@ -93,9 +145,20 @@ def delete(area_id):
         flash('该区域有关联的员工，无法删除', 'danger')
         return redirect(url_for('area.list'))
     
+    area_name = area.name
+    
     try:
         db.session.delete(area)
         db.session.commit()
+        
+        AuditLog.log(
+            action='删除区域',
+            module='区域分配',
+            target_type='Area',
+            target_id=area_id,
+            details=f'区域名称: {area_name}'
+        )
+        
         flash('区域删除成功', 'success')
     except Exception as e:
         db.session.rollback()
@@ -116,5 +179,3 @@ def detail(area_id):
                           users=users, 
                           tasks=tasks, 
                           inspections=inspections)
-
-from app.models import Task, Inspection

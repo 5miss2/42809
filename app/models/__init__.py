@@ -7,9 +7,10 @@ from app.models.inspection import Inspection, InspectionItem
 from app.models.rectification import Rectification
 from app.models.material import Material, MaterialUsage
 from app.models.assessment import Assessment, AssessmentItem
+from app.models.audit_log import AuditLog
 
 __all__ = [
     'User', 'Role', 'Area', 'Schedule', 'Task', 
     'CheckIn', 'Inspection', 'InspectionItem', 'Rectification', 
-    'Material', 'MaterialUsage', 'Assessment', 'AssessmentItem'
+    'Material', 'MaterialUsage', 'Assessment', 'AssessmentItem', 'AuditLog'
 ]
