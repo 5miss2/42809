@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}考核评分 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">考核评分</li>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-star"></i> 考核列表</span>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('assessment.my_assessments') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-person"></i> 我的考核
+            </a>
+            {% if current_user.is_manager() %}
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addAssessmentModal">
+                <i class="bi bi-plus-lg"></i> 新建考核
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="btn-group btn-group-sm" role="group">
+                    <a href="{{ url_for('assessment.list') }}" class="btn {% if current_status == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">全部</a>
+                    <a href="{{ url_for('assessment.list', status='待考核') }}" class="btn {% if current_status == '待考核' %}btn-primary{% else %}btn-outline-secondary{% endif %}">待考核</a>
+                    <a href="{{ url_for('assessment.list', status='考核中') }}" class="btn {% if current_status == '考核中' %}btn-primary{% else %}btn-outline-secondary{% endif %}">考核中</a>
+                    <a href="{{ url_for('assessment.list', status='已完成') }}" class="btn {% if current_status == '已完成' %}btn-primary{% else %}btn-outline-secondary{% endif %}">已完成</a>
+                </div>
+            </div>
+        </div>
+        
+        {% if assessments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>考核编号</th>
+                        <th>被考核人</th>
+                        <th>考核类型</th>
+                        <th>考核周期</th>
+                        <th>最终得分</th>
+                        <th>等级</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assessment in assessments %}
+                    <tr>
+                        <td><small class="text-muted">{{ assessment.assessment_no }}</small></td>
+                        <td>{{ assessment.user.name if assessment.user else '-' }}</td>
+                        <td>
+                            {% if assessment.assessment_type == '月度考核' %}
+                            <span class="badge bg-info">{{ assessment.assessment_type }}</span>
+                            {% elif assessment.assessment_type == '季度考核' %}
+                            <span class="badge bg-primary">{{ assessment.assessment_type }}</span>
+                            {% elif assessment.assessment_type == '年度考核' %}
+                            <span class="badge bg-success">{{ assessment.assessment_type }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ assessment.assessment_type or '-' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ assessment.assessment_period or '-' }}</td>
+                        <td>
+                            <strong>{{ assessment.final_score }}</strong>
+                            <small class="text-muted">/ 100</small>
+                        </td>
+                        <td>
+                            {% if assessment.grade == '优秀' %}
+                            <span class="badge bg-success">{{ assessment.grade }}</span>
+                            {% elif assessment.grade == '良好' %}
+                            <span class="badge bg-primary">{{ assessment.grade }}</span>
+                            {% elif assessment.grade == '合格' %}
+                            <span class="badge bg-info">{{ assessment.grade }}</span>
+                            {% elif assessment.grade == '不合格' %}
+                            <span class="badge bg-danger">{{ assessment.grade }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if assessment.status == '待考核' %}
+                            <span class="badge bg-secondary">{{ assessment.status }}</span>
+                            {% elif assessment.status == '考核中' %}
+                            <span class="badge bg-primary">{{ assessment.status }}</span>
+                            {% elif assessment.status == '已完成' %}
+                            <span class="badge bg-success">{{ assessment.status }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ assessment.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ assessment.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <a href="{{ url_for('assessment.detail', assessment_id=assessment.id) }}" class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-eye"></i> 详情
+                            </a>
+                            {% if current_user.is_admin() %}
+                            <a href="{{ url_for('assessment.delete', assessment_id=assessment.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除该考核吗？')">
+                                <i class="bi bi-trash"></i> 删除
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-star"></i>
+            <p>暂无考核数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_user.is_manager() %}
+<div class="modal fade" id="addAssessmentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新建考核</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('assessment.add') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">被考核人 <span class="text-danger">*</span></label>
+                        <select class="form-select" name="user_id" required>
+                            <option value="">请选择员工</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}">{{ user.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">考核类型</label>
+                            <select class="form-select" name="assessment_type">
+                                <option value="">请选择类型</option>
+                                <option value="月度考核">月度考核</option>
+                                <option value="季度考核">季度考核</option>
+                                <option value="年度考核">年度考核</option>
+                                <option value="专项考核">专项考核</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">考核周期</label>
+                            <input type="text" class="form-control" name="assessment_period" placeholder="如：2024年1月">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">考核日期</label>
+                        <input type="date" class="form-control" name="assessment_date">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">创建</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}物料管理 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">物料管理</li>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-box-seam"></i> 物料列表</span>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('material.usage_list') }}" class="btn btn-sm btn-outline-info">
+                <i class="bi bi-arrow-left-right"></i> 领用记录
+            </a>
+            {% if current_user.is_manager() %}
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addMaterialModal">
+                <i class="bi bi-plus-lg"></i> 添加物料
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        {% if materials %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>物料编号</th>
+                        <th>物料名称</th>
+                        <th>分类</th>
+                        <th>规格</th>
+                        <th>单位</th>
+                        <th>单价</th>
+                        <th>库存数量</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for material in materials %}
+                    <tr>
+                        <td><small class="text-muted">{{ material.material_no }}</small></td>
+                        <td>{{ material.name }}</td>
+                        <td>
+                            {% if material.category == '清洁用品' %}
+                            <span class="badge bg-info">{{ material.category }}</span>
+                            {% elif material.category == '工具设备' %}
+                            <span class="badge bg-primary">{{ material.category }}</span>
+                            {% elif material.category == '绿化物料' %}
+                            <span class="badge bg-success">{{ material.category }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ material.category or '-' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ material.specification or '-' }}</td>
+                        <td>{{ material.unit or '-' }}</td>
+                        <td>¥{{ material.unit_price }}</td>
+                        <td>
+                            {% if material.stock_quantity <= material.min_stock %}
+                            <span class="text-danger fw-bold">{{ material.stock_quantity }}</span>
+                            <span class="badge bg-danger ms-1">库存不足</span>
+                            {% else %}
+                            <span>{{ material.stock_quantity }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if material.status == '正常' %}
+                            <span class="badge bg-success">正常</span>
+                            {% elif material.status == '停用' %}
+                            <span class="badge bg-secondary">停用</span>
+                            {% elif material.status == '报废' %}
+                            <span class="badge bg-danger">报废</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ material.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if current_user.is_manager() %}
+                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editMaterialModal{{ material.id }}">
+                                <i class="bi bi-pencil"></i> 编辑
+                            </button>
+                            {% if current_user.is_admin() %}
+                            <a href="{{ url_for('material.delete', material_id=material.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除该物料吗？')">
+                                <i class="bi bi-trash"></i> 删除
+                            </a>
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    
+                    {% if current_user.is_manager() %}
+                    <div class="modal fade" id="editMaterialModal{{ material.id }}" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">编辑物料</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('material.edit', material_id=material.id) }}">
+                                    <div class="modal-body">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">物料名称 <span class="text-danger">*</span></label>
+                                                <input type="text" class="form-control" name="name" value="{{ material.name }}" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">分类</label>
+                                                <select class="form-select" name="category">
+                                                    <option value="">请选择分类</option>
+                                                    <option value="清洁用品" {% if material.category == '清洁用品' %}selected{% endif %}>清洁用品</option>
+                                                    <option value="工具设备" {% if material.category == '工具设备' %}selected{% endif %}>工具设备</option>
+                                                    <option value="绿化物料" {% if material.category == '绿化物料' %}selected{% endif %}>绿化物料</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">规格</label>
+                                                <input type="text" class="form-control" name="specification" value="{{ material.specification or '' }}">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">单位</label>
+                                                <input type="text" class="form-control" name="unit" value="{{ material.unit or '' }}">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">单价</label>
+                                                <input type="number" class="form-control" name="unit_price" value="{{ material.unit_price }}" step="0.01">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">库存数量</label>
+                                                <input type="number" class="form-control" name="stock_quantity" value="{{ material.stock_quantity }}">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">最低库存</label>
+                                                <input type="number" class="form-control" name="min_stock" value="{{ material.min_stock }}">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label">状态</label>
+                                                <select class="form-select" name="status">
+                                                    <option value="正常" {% if material.status == '正常' %}selected{% endif %}>正常</option>
+                                                    <option value="停用" {% if material.status == '停用' %}selected{% endif %}>停用</option>
+                                                    <option value="报废" {% if material.status == '报废' %}selected{% endif %}>报废</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">存放位置</label>
+                                                <input type="text" class="form-control" name="location" value="{{ material.location or '' }}">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">供应商</label>
+                                                <input type="text" class="form-control" name="supplier" value="{{ material.supplier or '' }}">
+                                            </div>
+                                            <div class="col-md-12 mb-3">
+                                                <label class="form-label">备注</label>
+                                                <textarea class="form-control" name="notes" rows="2">{{ material.notes or '' }}</textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                        <button type="submit" class="btn btn-primary">保存</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-box-seam"></i>
+            <p>暂无物料数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_user.is_manager() %}
+<div class="modal fade" id="addMaterialModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加物料</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('material.add') }}">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">物料名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">分类</label>
+                            <select class="form-select" name="category">
+                                <option value="">请选择分类</option>
+                                <option value="清洁用品">清洁用品</option>
+                                <option value="工具设备">工具设备</option>
+                                <option value="绿化物料">绿化物料</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">规格</label>
+                            <input type="text" class="form-control" name="specification">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">单位</label>
+                            <input type="text" class="form-control" name="unit">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">单价</label>
+                            <input type="number" class="form-control" name="unit_price" value="0" step="0.01">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">库存数量</label>
+                            <input type="number" class="form-control" name="stock_quantity" value="0">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">最低库存</label>
+                            <input type="number" class="form-control" name="min_stock" value="10">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">存放位置</label>
+                            <input type="text" class="form-control" name="location">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">供应商</label>
+                            <input type="text" class="form-control" name="supplier">
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" name="notes" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

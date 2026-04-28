@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}物料领用 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('material.list') }}">物料管理</a></li>
+<li class="breadcrumb-item active">领用记录</li>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-arrow-left-right"></i> 物料领用记录</span>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('material.list') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-box-seam"></i> 物料列表
+            </a>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addUsageModal">
+                <i class="bi bi-plus-lg"></i> 申请领用
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="btn-group btn-group-sm" role="group">
+                    <a href="{{ url_for('material.usage_list') }}" class="btn {% if current_status == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">全部</a>
+                    <a href="{{ url_for('material.usage_list', status='待审批') }}" class="btn {% if current_status == '待审批' %}btn-primary{% else %}btn-outline-secondary{% endif %}">待审批</a>
+                    <a href="{{ url_for('material.usage_list', status='已批准') }}" class="btn {% if current_status == '已批准' %}btn-primary{% else %}btn-outline-secondary{% endif %}">已批准</a>
+                    <a href="{{ url_for('material.usage_list', status='已拒绝') }}" class="btn {% if current_status == '已拒绝' %}btn-primary{% else %}btn-outline-secondary{% endif %}">已拒绝</a>
+                </div>
+            </div>
+        </div>
+        
+        {% if usages %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>领用编号</th>
+                        <th>物料名称</th>
+                        <th>领用数量</th>
+                        <th>类型</th>
+                        <th>领用人</th>
+                        <th>用途</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usage in usages %}
+                    <tr>
+                        <td><small class="text-muted">{{ usage.usage_no }}</small></td>
+                        <td>{{ usage.material.name if usage.material else '-' }}</td>
+                        <td>
+                            {{ usage.quantity }}
+                            {% if usage.material %}
+                            <small class="text-muted">{{ usage.material.unit }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if usage.usage_type == '领用' %}
+                            <span class="badge bg-primary">{{ usage.usage_type }}</span>
+                            {% elif usage.usage_type == '归还' %}
+                            <span class="badge bg-success">{{ usage.usage_type }}</span>
+                            {% elif usage.usage_type == '报损' %}
+                            <span class="badge bg-danger">{{ usage.usage_type }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ usage.usage_type or '-' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ usage.user.name if usage.user else '-' }}</td>
+                        <td>{{ usage.purpose or '-' }}</td>
+                        <td>
+                            {% if usage.status == '待审批' %}
+                            <span class="badge bg-warning">{{ usage.status }}</span>
+                            {% elif usage.status == '已批准' %}
+                            <span class="badge bg-success">{{ usage.status }}</span>
+                            {% elif usage.status == '已拒绝' %}
+                            <span class="badge bg-danger">{{ usage.status }}</span>
+                            {% elif usage.status == '已完成' %}
+                            <span class="badge bg-success">{{ usage.status }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ usage.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ usage.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            {% if usage.status == '待审批' and current_user.is_manager() %}
+                            <a href="{{ url_for('material.usage_approve', usage_id=usage.id) }}" class="btn btn-sm btn-success" onclick="return confirm('确定要批准该领用申请吗？')">
+                                <i class="bi bi-check-circle"></i> 批准
+                            </a>
+                            <button class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ usage.id }}">
+                                <i class="bi bi-x-circle"></i> 拒绝
+                            </button>
+                            {% endif %}
+                            {% if current_user.is_admin() %}
+                            <a href="{{ url_for('material.usage_delete', usage_id=usage.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除该领用记录吗？')">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    
+                    {% if usage.status == '待审批' and current_user.is_manager() %}
+                    <div class="modal fade" id="rejectModal{{ usage.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">拒绝领用申请</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('material.usage_reject', usage_id=usage.id) }}">
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">拒绝原因</label>
+                                            <textarea class="form-control" name="notes" rows="3" placeholder="请填写拒绝原因..."></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                        <button type="submit" class="btn btn-danger">确认拒绝</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-arrow-left-right"></i>
+            <p>暂无领用记录</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="modal fade" id="addUsageModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">申请物料领用</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('material.usage_add') }}">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">物料 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="material_id" required>
+                                <option value="">请选择物料</option>
+                                {% for material in materials %}
+                                {% if material.status == '正常' %}
+                                <option value="{{ material.id }}">{{ material.name }} (库存: {{ material.stock_quantity }}{{ material.unit }})</option>
+                                {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">类型 <span class="text-danger">*</span></label>
+                            <select class="form-select" name="usage_type" required>
+                                <option value="领用">领用</option>
+                                <option value="归还">归还</option>
+                                <option value="报损">报损</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">数量 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="quantity" min="1" value="1" required>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">用途</label>
+                            <textarea class="form-control" name="purpose" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">提交申请</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

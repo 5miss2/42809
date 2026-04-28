@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}我的排班 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('schedule.list') }}">作业排班</a></li>
+<li class="breadcrumb-item active">我的排班</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar-day"></i> 今日排班
+            </div>
+            <div class="card-body">
+                {% if today_schedules %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>区域</th>
+                                <th>班次</th>
+                                <th>时间</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in today_schedules %}
+                            <tr>
+                                <td>{{ schedule.area.name if schedule.area else '-' }}</td>
+                                <td>
+                                    {% if schedule.shift_type == '早班' %}
+                                    <span class="badge bg-info">{{ schedule.shift_type }}</span>
+                                    {% elif schedule.shift_type == '中班' %}
+                                    <span class="badge bg-warning">{{ schedule.shift_type }}</span>
+                                    {% elif schedule.shift_type == '晚班' %}
+                                    <span class="badge bg-secondary">{{ schedule.shift_type }}</span>
+                                    {% else %}
+                                    <span class="badge bg-outline-secondary">{{ schedule.shift_type or '全天' }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ schedule.start_time.strftime('%H:%M') }} - {{ schedule.end_time.strftime('%H:%M') }}</td>
+                                <td>
+                                    {% if schedule.status == '待执行' %}
+                                    <span class="badge bg-secondary">待执行</span>
+                                    {% elif schedule.status == '进行中' %}
+                                    <span class="badge bg-primary">进行中</span>
+                                    {% elif schedule.status == '已完成' %}
+                                    <span class="badge bg-success">已完成</span>
+                                    {% elif schedule.status == '已取消' %}
+                                    <span class="badge bg-danger">已取消</span>
+                                    {% else %}
+                                    <span class="badge bg-outline-secondary">{{ schedule.status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-calendar-x"></i>
+                    <p class="mb-0">今日暂无排班</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar-range"></i> 即将排班
+            </div>
+            <div class="card-body">
+                {% if upcoming_schedules %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>区域</th>
+                                <th>班次</th>
+                                <th>时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in upcoming_schedules %}
+                            <tr>
+                                <td>{{ schedule.schedule_date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ schedule.area.name if schedule.area else '-' }}</td>
+                                <td>
+                                    {% if schedule.shift_type == '早班' %}
+                                    <span class="badge bg-info">{{ schedule.shift_type }}</span>
+                                    {% elif schedule.shift_type == '中班' %}
+                                    <span class="badge bg-warning">{{ schedule.shift_type }}</span>
+                                    {% elif schedule.shift_type == '晚班' %}
+                                    <span class="badge bg-secondary">{{ schedule.shift_type }}</span>
+                                    {% else %}
+                                    <span class="badge bg-outline-secondary">{{ schedule.shift_type or '全天' }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ schedule.start_time.strftime('%H:%M') }} - {{ schedule.end_time.strftime('%H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-calendar"></i>
+                    <p class="mb-0">暂无即将排班</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}用户管理 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">用户管理</li>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-people"></i> 用户列表</span>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal">
+            <i class="bi bi-plus-lg"></i> 添加用户
+        </button>
+    </div>
+    <div class="card-body">
+        {% if users %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>用户名</th>
+                        <th>姓名</th>
+                        <th>手机号</th>
+                        <th>角色</th>
+                        <th>所属区域</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.name }}</td>
+                        <td>{{ user.phone or '-' }}</td>
+                        <td>
+                            {% if user.role %}
+                            <span class="badge bg-primary">{{ user.role.name }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.area.name if user.area else '-' }}</td>
+                        <td>
+                            {% if user.status == 1 %}
+                            <span class="badge bg-success">在职</span>
+                            {% else %}
+                            <span class="badge bg-danger">离职</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '-' }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editUserModal{{ user.id }}">
+                                <i class="bi bi-pencil"></i> 编辑
+                            </button>
+                            {% if user.id != current_user.id %}
+                            <a href="{{ url_for('auth.user_delete', user_id=user.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除该用户吗？')">
+                                <i class="bi bi-trash"></i> 删除
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    
+                    <div class="modal fade" id="editUserModal{{ user.id }}" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">编辑用户</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('auth.user_edit', user_id=user.id) }}">
+                                    <div class="modal-body">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">用户名</label>
+                                                <input type="text" class="form-control" value="{{ user.username }}" disabled>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                                                <input type="text" class="form-control" name="name" value="{{ user.name }}" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">手机号</label>
+                                                <input type="text" class="form-control" name="phone" value="{{ user.phone or '' }}">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">邮箱</label>
+                                                <input type="email" class="form-control" name="email" value="{{ user.email or '' }}">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">角色</label>
+                                                <select class="form-select" name="role_id">
+                                                    <option value="">请选择角色</option>
+                                                    {% for role in roles %}
+                                                    <option value="{{ role.id }}" {% if user.role_id == role.id %}selected{% endif %}>{{ role.name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">状态</label>
+                                                <select class="form-select" name="status">
+                                                    <option value="1" {% if user.status == 1 %}selected{% endif %}>在职</option>
+                                                    <option value="0" {% if user.status == 0 %}selected{% endif %}>离职</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 mb-3">
+                                                <label class="form-label text-muted"><i class="bi bi-info-circle"></i> 如需修改密码，请填写以下字段（留空则不修改）</label>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">新密码</label>
+                                                <input type="password" class="form-control" name="new_password" placeholder="至少6位">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                        <button type="submit" class="btn btn-primary">保存</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <p>暂无用户数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加用户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('auth.user_add') }}">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">用户名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="username" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">初始密码 <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" name="password" placeholder="至少6位" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">手机号</label>
+                            <input type="text" class="form-control" name="phone">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">邮箱</label>
+                            <input type="email" class="form-control" name="email">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">角色</label>
+                            <select class="form-select" name="role_id">
+                                <option value="">请选择角色</option>
+                                {% for role in roles %}
+                                <option value="{{ role.id }}">{{ role.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

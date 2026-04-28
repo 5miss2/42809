@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}我的任务 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('task.list') }}">任务管理</a></li>
+<li class="breadcrumb-item active">我的任务</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-warning text-white">
+                <i class="bi bi-clock"></i> 待执行任务 ({{ pending_tasks|length }})
+            </div>
+            <div class="card-body">
+                {% if pending_tasks %}
+                {% for task in pending_tasks %}
+                <div class="card mb-2" style="border-left: 3px solid #ffc107;">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    <a href="{{ url_for('task.detail', task_id=task.id) }}" class="text-decoration-none">{{ task.title }}</a>
+                                </h6>
+                                <small class="text-muted">
+                                    {% if task.priority == '紧急' %}
+                                    <span class="badge bg-danger">紧急</span>
+                                    {% elif task.priority == '高' %}
+                                    <span class="badge bg-warning">高</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ task.priority }}</span>
+                                    {% endif %}
+                                    {% if task.due_time %}
+                                    <span class="ms-2">截止: {{ task.due_time.strftime('%m-%d %H:%M') }}</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-check2-circle"></i>
+                    <p class="mb-0">暂无待执行任务</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-play-circle"></i> 进行中任务 ({{ in_progress_tasks|length }})
+            </div>
+            <div class="card-body">
+                {% if in_progress_tasks %}
+                {% for task in in_progress_tasks %}
+                <div class="card mb-2" style="border-left: 3px solid #0d6efd;">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    <a href="{{ url_for('task.detail', task_id=task.id) }}" class="text-decoration-none">{{ task.title }}</a>
+                                </h6>
+                                <small class="text-muted">
+                                    {% if task.priority == '紧急' %}
+                                    <span class="badge bg-danger">紧急</span>
+                                    {% elif task.priority == '高' %}
+                                    <span class="badge bg-warning">高</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ task.priority }}</span>
+                                    {% endif %}
+                                    {% if task.actual_start_time %}
+                                    <span class="ms-2">开始于: {{ task.actual_start_time.strftime('%m-%d %H:%M') }}</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-play-circle"></i>
+                    <p class="mb-0">暂无进行中任务</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-hourglass-split"></i> 待验收任务 ({{ pending_accept_tasks|length }})
+            </div>
+            <div class="card-body">
+                {% if pending_accept_tasks %}
+                {% for task in pending_accept_tasks %}
+                <div class="card mb-2" style="border-left: 3px solid #0dcaf0;">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    <a href="{{ url_for('task.detail', task_id=task.id) }}" class="text-decoration-none">{{ task.title }}</a>
+                                </h6>
+                                <small class="text-muted">
+                                    <span class="badge bg-info">待验收</span>
+                                    {% if task.actual_end_time %}
+                                    <span class="ms-2">完成于: {{ task.actual_end_time.strftime('%m-%d %H:%M') }}</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-hourglass-split"></i>
+                    <p class="mb-0">暂无待验收任务</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

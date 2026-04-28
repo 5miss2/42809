@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}区域管理 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">区域管理</li>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-geo-alt"></i> 区域列表</span>
+        {% if current_user.is_manager() %}
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addAreaModal">
+            <i class="bi bi-plus-lg"></i> 添加区域
+        </button>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if areas %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>区域名称</th>
+                        <th>区域编码</th>
+                        <th>类型</th>
+                        <th>位置</th>
+                        <th>面积(m²)</th>
+                        <th>负责人</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for area in areas %}
+                    <tr>
+                        <td><a href="{{ url_for('area.detail', area_id=area.id) }}" class="text-decoration-none">{{ area.name }}</a></td>
+                        <td>{{ area.code or '-' }}</td>
+                        <td>
+                            {% if area.type == '保洁区域' %}
+                            <span class="badge bg-info">{{ area.type }}</span>
+                            {% elif area.type == '绿化区域' %}
+                            <span class="badge bg-success">{{ area.type }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ area.type or '-' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ area.location or '-' }}</td>
+                        <td>{{ area.area_size or '-' }}</td>
+                        <td>{{ area.users.filter_by(status=1).count() }} 人</td>
+                        <td>
+                            {% if area.status == 1 %}
+                            <span class="badge bg-success">启用</span>
+                            {% else %}
+                            <span class="badge bg-danger">禁用</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('area.detail', area_id=area.id) }}" class="btn btn-sm btn-outline-info">
+                                <i class="bi bi-eye"></i> 详情
+                            </a>
+                            {% if current_user.is_manager() %}
+                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editAreaModal{{ area.id }}">
+                                <i class="bi bi-pencil"></i> 编辑
+                            </button>
+                            {% if current_user.is_admin() %}
+                            <a href="{{ url_for('area.delete', area_id=area.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定要删除该区域吗？')">
+                                <i class="bi bi-trash"></i> 删除
+                            </a>
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    
+                    <div class="modal fade" id="editAreaModal{{ area.id }}" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">编辑区域</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form method="POST" action="{{ url_for('area.edit', area_id=area.id) }}">
+                                    <div class="modal-body">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">区域名称 <span class="text-danger">*</span></label>
+                                                <input type="text" class="form-control" name="name" value="{{ area.name }}" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">区域编码</label>
+                                                <input type="text" class="form-control" name="code" value="{{ area.code or '' }}">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">区域类型</label>
+                                                <select class="form-select" name="type">
+                                                    <option value="">请选择类型</option>
+                                                    <option value="保洁区域" {% if area.type == '保洁区域' %}selected{% endif %}>保洁区域</option>
+                                                    <option value="绿化区域" {% if area.type == '绿化区域' %}selected{% endif %}>绿化区域</option>
+                                                    <option value="混合区域" {% if area.type == '混合区域' %}selected{% endif %}>混合区域</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">面积(m²)</label>
+                                                <input type="number" class="form-control" name="area_size" value="{{ area.area_size or '' }}">
+                                            </div>
+                                            <div class="col-md-12 mb-3">
+                                                <label class="form-label">位置</label>
+                                                <input type="text" class="form-control" name="location" value="{{ area.location or '' }}">
+                                            </div>
+                                            <div class="col-md-12 mb-3">
+                                                <label class="form-label">描述</label>
+                                                <textarea class="form-control" name="description" rows="2">{{ area.description or '' }}</textarea>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">负责人</label>
+                                                <select class="form-select" name="manager_id">
+                                                    <option value="">请选择负责人</option>
+                                                    {% for manager in managers %}
+                                                    <option value="{{ manager.id }}" {% if area.manager_id == manager.id %}selected{% endif %}>{{ manager.name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label">状态</label>
+                                                <select class="form-select" name="status">
+                                                    <option value="1" {% if area.status == 1 %}selected{% endif %}>启用</option>
+                                                    <option value="0" {% if area.status == 0 %}selected{% endif %}>禁用</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                        <button type="submit" class="btn btn-primary">保存</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-geo-alt"></i>
+            <p>暂无区域数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_user.is_manager() %}
+<div class="modal fade" id="addAreaModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加区域</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('area.add') }}">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">区域名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">区域编码</label>
+                            <input type="text" class="form-control" name="code">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">区域类型</label>
+                            <select class="form-select" name="type">
+                                <option value="">请选择类型</option>
+                                <option value="保洁区域">保洁区域</option>
+                                <option value="绿化区域">绿化区域</option>
+                                <option value="混合区域">混合区域</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">面积(m²)</label>
+                            <input type="number" class="form-control" name="area_size" value="0">
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">位置</label>
+                            <input type="text" class="form-control" name="location">
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">描述</label>
+                            <textarea class="form-control" name="description" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">负责人</label>
+                            <select class="form-select" name="manager_id">
+                                <option value="">请选择负责人</option>
+                                {% for manager in managers %}
+                                <option value="{{ manager.id }}">{{ manager.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
