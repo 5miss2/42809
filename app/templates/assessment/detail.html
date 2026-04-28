@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}考核详情 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('assessment.list') }}">考核评分</a></li>
+<li class="breadcrumb-item active">考核详情</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-info-circle"></i> 考核详情</span>
+                <div>
+                    {% if assessment.status in ['待考核', '考核中'] and current_user.is_manager() %}
+                    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#completeModal">
+                        <i class="bi bi-check-circle"></i> 完成考核
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">考核编号</label>
+                        <p class="fw-bold">{{ assessment.assessment_no }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">被考核人</label>
+                        <p>{{ assessment.user.name if assessment.user else '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">考核类型</label>
+                        <p>
+                            {% if assessment.assessment_type == '月度考核' %}
+                            <span class="badge bg-info">{{ assessment.assessment_type }}</span>
+                            {% elif assessment.assessment_type == '季度考核' %}
+                            <span class="badge bg-primary">{{ assessment.assessment_type }}</span>
+                            {% elif assessment.assessment_type == '年度考核' %}
+                            <span class="badge bg-success">{{ assessment.assessment_type }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ assessment.assessment_type or '-' }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">状态</label>
+                        <p>
+                            {% if assessment.status == '待考核' %}
+                            <span class="badge bg-secondary">{{ assessment.status }}</span>
+                            {% elif assessment.status == '考核中' %}
+                            <span class="badge bg-primary">{{ assessment.status }}</span>
+                            {% elif assessment.status == '已完成' %}
+                            <span class="badge bg-success">{{ assessment.status }}</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ assessment.status }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">考核周期</label>
+                        <p>{{ assessment.assessment_period or '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">考核日期</label>
+                        <p>{{ assessment.assessment_date.strftime('%Y-%m-%d') if assessment.assessment_date else '-' }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">最终得分</label>
+                        <p>
+                            <strong style="font-size: 1.5rem;">{{ assessment.final_score }}</strong>
+                            <small class="text-muted">/ 100</small>
+                        </p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="text-muted small">考核等级</label>
+                        <p>
+                            {% if assessment.grade == '优秀' %}
+                            <span class="badge bg-success" style="font-size: 1rem;">{{ assessment.grade }}</span>
+                            {% elif assessment.grade == '良好' %}
+                            <span class="badge bg-primary" style="font-size: 1rem;">{{ assessment.grade }}</span>
+                            {% elif assessment.grade == '合格' %}
+                            <span class="badge bg-info" style="font-size: 1rem;">{{ assessment.grade }}</span>
+                            {% elif assessment.grade == '不合格' %}
+                            <span class="badge bg-danger" style="font-size: 1rem;">{{ assessment.grade }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% if assessment.comments %}
+                    <div class="col-md-12 mb-3">
+                        <label class="text-muted small">考核评语</label>
+                        <p>{{ assessment.comments }}</p>
+                    </div>
+                    {% endif %}
+                    {% if assessment.improvement_suggestions %}
+                    <div class="col-md-12 mb-3">
+                        <label class="text-muted small">改进建议</label>
+                        <p>{{ assessment.improvement_suggestions }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-list-check"></i> 评分项目 ({{ items|length }})
+            </div>
+            <div class="card-body">
+                {% if grouped_items %}
+                    {% for category, category_items in grouped_items.items() %}
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-primary mb-3">
+                            <i class="bi bi-folder"></i> {{ category or '其他' }}
+                        </h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>评分项目</th>
+                                        <th>权重</th>
+                                        <th>满分</th>
+                                        <th>得分</th>
+                                        <th>备注</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in category_items %}
+                                    <tr>
+                                        <td>{{ item.item_name }}</td>
+                                        <td>{{ item.weight }}</td>
+                                        <td>{{ item.max_score }}</td>
+                                        <td>
+                                            {% if assessment.status != '已完成' and current_user.is_manager() %}
+                                            <input type="number" class="form-control form-control-sm" form="scoreForm" name="score_{{ item.id }}" value="{{ item.score }}" min="0" max="{{ item.max_score }}" step="0.5" style="width: 80px;">
+                                            {% else %}
+                                            <strong>{{ item.score }}</strong>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if assessment.status != '已完成' and current_user.is_manager() %}
+                                            <input type="text" class="form-control form-control-sm" form="scoreForm" name="notes_{{ item.id }}" value="{{ item.notes or '' }}" placeholder="备注">
+                                            {% else %}
+                                            {{ item.notes or '-' }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    
+                    {% if assessment.status != '已完成' and current_user.is_manager() %}
+                    <div class="d-flex justify-content-end">
+                        <form id="scoreForm" method="POST" action="{{ url_for('assessment.score', assessment_id=assessment.id) }}">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> 保存评分
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-list-check"></i>
+                    <p class="mb-0">暂无评分项目</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if assessment.status in ['待考核', '考核中'] and current_user.is_manager() %}
+<div class="modal fade" id="completeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">完成考核</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('assessment.complete', assessment_id=assessment.id) }}">
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 当前最终得分：<strong>{{ assessment.final_score }}</strong> 分
+                        {% if assessment.grade %}
+                        ，等级：<span class="badge 
+                            {% if assessment.grade == '优秀' %}bg-success
+                            {% elif assessment.grade == '良好' %}bg-primary
+                            {% elif assessment.grade == '合格' %}bg-info
+                            {% else %}bg-danger{% endif %}">{{ assessment.grade }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">考核评语</label>
+                        <textarea class="form-control" name="comments" rows="3" placeholder="请填写考核评语..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">改进建议</label>
+                        <textarea class="form-control" name="improvement_suggestions" rows="3" placeholder="请填写改进建议..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary" onclick="return confirm('确定要完成该考核吗？完成后将无法修改。')">
+                        完成考核
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

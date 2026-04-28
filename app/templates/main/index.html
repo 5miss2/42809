@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}系统首页 - 保洁绿化管理系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">系统首页</li>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card stat-card primary p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-number">{{ user_count }}</div>
+                    <div class="stat-label">在职员工</div>
+                </div>
+                <div class="text-primary" style="font-size: 2.5rem; opacity: 0.5;">
+                    <i class="bi bi-people"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card stat-card success p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-number">{{ area_count }}</div>
+                    <div class="stat-label">管理区域</div>
+                </div>
+                <div class="text-success" style="font-size: 2.5rem; opacity: 0.5;">
+                    <i class="bi bi-geo-alt"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card stat-card warning p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-number">{{ today_tasks }}</div>
+                    <div class="stat-label">今日任务</div>
+                </div>
+                <div class="text-warning" style="font-size: 2.5rem; opacity: 0.5;">
+                    <i class="bi bi-list-check"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card stat-card info p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-number">{{ today_checkins }}</div>
+                    <div class="stat-label">今日打卡</div>
+                </div>
+                <div class="text-info" style="font-size: 2.5rem; opacity: 0.5;">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> 任务状态统计
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="mb-2">
+                            <span class="badge bg-primary" style="font-size: 2rem; padding: 0.5rem 1rem;">{{ pending_tasks }}</span>
+                        </div>
+                        <div class="text-muted">待执行</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="mb-2">
+                            <span class="badge bg-warning" style="font-size: 2rem; padding: 0.5rem 1rem;">{{ in_progress_tasks }}</span>
+                        </div>
+                        <div class="text-muted">进行中</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="mb-2">
+                            <span class="badge bg-success" style="font-size: 2rem; padding: 0.5rem 1rem;">{{ completed_tasks }}</span>
+                        </div>
+                        <div class="text-muted">已完成</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-circle"></i> 待处理事项</span>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('inspection.list', status='进行中') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-clipboard-check text-primary"></i> 待完成巡查
+                        </div>
+                        <span class="badge bg-primary rounded-pill">{{ pending_inspections }}</span>
+                    </a>
+                    <a href="{{ url_for('rectification.list') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-exclamation-triangle text-warning"></i> 待整改问题
+                        </div>
+                        <span class="badge bg-warning rounded-pill">{{ pending_rectifications }}</span>
+                    </a>
+                    <a href="{{ url_for('material.list') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-box-seam text-danger"></i> 库存预警
+                        </div>
+                        <span class="badge bg-danger rounded-pill">{{ low_stock_materials }}</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mb-3">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock"></i> 今日排班</span>
+                <a href="{{ url_for('schedule.list') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if today_schedules %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>员工</th>
+                                <th>区域</th>
+                                <th>班次</th>
+                                <th>时间</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in today_schedules %}
+                            <tr>
+                                <td>{{ schedule.user.name if schedule.user else '-' }}</td>
+                                <td>{{ schedule.area.name if schedule.area else '-' }}</td>
+                                <td>
+                                    {% if schedule.shift_type == '早班' %}
+                                    <span class="badge bg-info">{{ schedule.shift_type }}</span>
+                                    {% elif schedule.shift_type == '中班' %}
+                                    <span class="badge bg-warning">{{ schedule.shift_type }}</span>
+                                    {% elif schedule.shift_type == '晚班' %}
+                                    <span class="badge bg-secondary">{{ schedule.shift_type }}</span>
+                                    {% else %}
+                                    <span class="badge bg-outline-secondary">{{ schedule.shift_type or '全天' }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ schedule.start_time.strftime('%H:%M') }} - {{ schedule.end_time.strftime('%H:%M') }}</td>
+                                <td>
+                                    {% if schedule.status == '待执行' %}
+                                    <span class="badge bg-secondary">待执行</span>
+                                    {% elif schedule.status == '进行中' %}
+                                    <span class="badge bg-primary">进行中</span>
+                                    {% elif schedule.status == '已完成' %}
+                                    <span class="badge bg-success">已完成</span>
+                                    {% else %}
+                                    <span class="badge bg-outline-secondary">{{ schedule.status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-calendar-x"></i>
+                    <p>今日暂无排班</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bell"></i> 最新任务</span>
+                <a href="{{ url_for('task.list') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_tasks %}
+                <div class="timeline">
+                    {% for task in recent_tasks %}
+                    <div class="timeline-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong class="d-block">{{ task.title }}</strong>
+                                <small class="text-muted">
+                                    {{ task.assignee.name if task.assignee else '未分配' }}
+                                </small>
+                            </div>
+                            {% if task.status == '待分配' %}
+                            <span class="badge bg-outline-secondary">待分配</span>
+                            {% elif task.status == '待执行' %}
+                            <span class="badge bg-secondary">待执行</span>
+                            {% elif task.status == '进行中' %}
+                            <span class="badge bg-primary">进行中</span>
+                            {% elif task.status == '待验收' %}
+                            <span class="badge bg-warning">待验收</span>
+                            {% elif task.status == '已完成' %}
+                            <span class="badge bg-success">已完成</span>
+                            {% else %}
+                            <span class="badge bg-outline-secondary">{{ task.status }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-list-check"></i>
+                    <p>暂无任务</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
